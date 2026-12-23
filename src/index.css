@@ -1,0 +1,4 @@
+@tailwind base;@tailwind components;@tailwind utilities;
+body{@apply bg-white text-slate-800 dark:bg-slate-950 dark:text-slate-100}
+.field{@apply w-full rounded-xl border border-slate-200 bg-transparent px-4 py-3 dark:border-slate-700}
+.btn{@apply rounded-xl bg-teal-700 px-4 py-3 font-medium text-white disabled:opacity-50}
