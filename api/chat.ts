@@ -4,14 +4,23 @@ import { detectEmergency, emergencyText } from '../src/safety/emergency.js';
 const SYSTEM = `You are Pulsa, a health information assistant. Never diagnose a condition or name a likely disease for a specific person. Never recommend, dose, or change any medication. For possible emergencies, tell the user clearly to contact emergency services now, and do not attempt further assessment. End health answers with: "This is general information, not a substitute for professional medical advice." Respond with JSON: {"reply": string, "emergency": boolean}.`;
 const BLOCKED = "I can't help with that. For medical concerns, please speak to a health professional.";
 
-async function groq(model: string, messages: object[], extra: object = {}): Promise<string> {
+async function groq(model: string, messages: object[], extra: object = {}, retry = true): Promise<string> {
   const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ model, messages, ...extra }),
     signal: AbortSignal.timeout(20000),
   });
-  if (!r.ok) throw new Error(`groq ${r.status}`); // never log message content
+  if (!r.ok) {
+    // Log only model, status and error code. Never message content.
+    const code = (await r.json().catch(() => null))?.error?.code;
+    console.error('groq failed', model, r.status, code);
+    if (retry && [400, 429, 500, 502, 503].includes(r.status)) {
+      await new Promise((done) => setTimeout(done, 2000));
+      return groq(model, messages, extra, false);
+    }
+    throw new Error(`groq ${r.status}`);
+  }
   return (await r.json()).choices[0].message.content;
 }
 
@@ -69,14 +78,19 @@ export default async function handler(req: any, res: any) {
     if (input.unsafe) return await finish(BLOCKED, false);
 
     const model = detailed ? process.env.GROQ_CHAT_MODEL_PRO! : process.env.GROQ_CHAT_MODEL!;
-    const raw = await groq(model, [{ role: 'system', content: SYSTEM }, ...(past ?? []).reverse(), { role: 'user', content: text }],
+    // Earlier replies go back in the same JSON shape, or the model may copy plain text and JSON mode fails.
+    const history = (past ?? []).reverse().map((m) => m.role === 'assistant'
+      ? { role: m.role, content: JSON.stringify({ reply: m.content, emergency: false }) } : m);
+    const raw = await groq(model, [{ role: 'system', content: SYSTEM }, ...history, { role: 'user', content: text }],
       { response_format: { type: 'json_object' } });
     const out = JSON.parse(raw);
     if (out.emergency === true) return await finish(emergencyText(null), true);
     const output = await judge('assistant', String(out.reply));
     if (output.emergency) return await finish(emergencyText(null), true);
     await finish(output.unsafe ? BLOCKED : String(out.reply), false);
-  } catch {
+  } catch (e: any) {
+    // SyntaxError messages can quote the reply, so log only the name for those.
+    console.error('chat failed', e?.name === 'SyntaxError' ? e.name : (e?.message ?? e?.code));
     res.status(502).json({ error: "Pulsa couldn't reply. Please try again. In an emergency, call 112." });
   }
 }
