@@ -1,8 +1,8 @@
 # Pulsa
 1. `npm install`, then copy `.env.example` to `.env` and fill it in.
 2. Supabase: run `supabase/migrations/001_init.sql` in the SQL editor. Under Authentication, enable Email and Google, and add your site URL to the redirect URLs.
-3. `npm test`, then `npm i -g vercel && npm run dev` (this serves /api too).
-4. Deploy: `vercel`, add the same variables in Project Settings, then `vercel --prod`.
+3. `npm test`. Locally, run `npm run dev:api` and `npm run dev` in two terminals.
+4. Deploy on Render as a Web Service. Build: `npm install && npm run build`. Start: `npm start`. Add every `.env` variable, then add the Render URL to Supabase Authentication > URL Configuration.
 5. VAPID keys: `npx web-push generate-vapid-keys`, then set both keys and `VAPID_SUBJECT=mailto:you@example.com`.
 
 ## Not built yet
