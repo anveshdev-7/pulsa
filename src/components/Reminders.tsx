@@ -29,7 +29,7 @@ export default function Reminders({ uid }: { uid: string }) {
     if (!title.trim() || Number.isNaN(at.getTime())) return setNote('Add a title and a time.');
     if (repeat === 'once' && at.getTime() < Date.now()) return setNote('Choose a time in the future.');
     const { error } = await supabase.from('reminders').insert({ user_id: uid, title: title.trim(), kind, repeat, next_at: at.toISOString() });
-    if (error) return setNote("Couldn't save. Try again.");
+    if (error) return setNote(`Couldn't save: ${error.message}`);
     setTitle(''); setWhen(''); await load();
   };
   const done = (r: Reminder) => run(() => {
@@ -43,7 +43,7 @@ export default function Reminders({ uid }: { uid: string }) {
       <button className="chip" onClick={() => enablePush().then(() => setNote('Notifications are on.'), (e) => setNote(e.message))}>Turn on notifications</button>
       <form className="card space-y-3" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <div className="flex gap-2 overflow-x-auto">
-          {(Object.keys(KINDS) as (keyof typeof KINDS)[]).map((k) => <button type="button" key={k} onClick={() => { setKind(k); if (k === 'water') setRepeat('hourly'); }} className={`shrink-0 rounded-full px-4 py-2 text-sm ${k === kind ? 'bg-ink text-white dark:bg-white dark:text-ink' : 'bg-mist dark:bg-black/20'}`}>{KINDS[k][0]}</button>)}
+          {(Object.keys(KINDS) as (keyof typeof KINDS)[]).map((k) => <button type="button" key={k} onClick={() => { setKind(k); if (k === 'water') setRepeat('hourly'); }} className={`shrink-0 rounded-full px-4 py-2 text-sm ${k === kind ? 'bg-ink text-white' : 'bg-mist'}`}>{KINDS[k][0]}</button>)}
         </div>
         <input className="field" aria-label="Title" placeholder="What should Pulsa remind you about?" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
         <input className="field" aria-label="Date and time" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />

@@ -25,13 +25,13 @@ export default function Vault({ uid }: { uid: string }) {
     // A random path inside the user's own folder; the real file name is only kept in the table.
     const path = `${uid}/${crypto.randomUUID()}`;
     const up = await supabase.storage.from('vault').upload(path, file, { contentType: file.type });
-    let failed = !!up.error;
+    let failed = up.error?.message;
     if (!failed) {
       const { error } = await supabase.from('documents').insert({ user_id: uid, name: file.name.slice(0, 120), category, path, size: file.size });
-      if (error) { failed = true; await supabase.storage.from('vault').remove([path]); }
+      if (error) { failed = error.message; await supabase.storage.from('vault').remove([path]); }
     }
     setBusy(false);
-    if (failed) return setNote('Upload failed. Try again.');
+    if (failed) return setNote(`Upload failed: ${failed}`);
     await load();
   };
   const open = async (d: Doc) => {

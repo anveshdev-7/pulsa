@@ -97,10 +97,10 @@ export default function LogoAssist({ alert, onText, onFrame, onError }: Props) {
 
   return (
     <div className="fixed bottom-28 right-4 z-20 flex flex-col items-end gap-2">
-      {cam && <div className="rounded-2xl bg-white p-2 shadow-xl dark:bg-slate-900">
+      {cam && <div className="rounded-2xl bg-white p-2 shadow-xl">
         <video className="w-64 rounded-xl" autoPlay playsInline muted ref={(v) => { video.current = v; if (v && v.srcObject !== cam) v.srcObject = cam; }} />
         <button className={item} onClick={capture}>Capture</button><button className={item} onClick={closeCam}>Cancel</button></div>}
-      {open && <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border bg-white p-2 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+      {open && <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border bg-white p-2 shadow-lg">
         <button className={item} onClick={talk} disabled={busy}><Mic size={18} />{status ? 'End voice chat' : 'Voice chat'}</button>
         <button className={item} disabled={busy} onClick={() => navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(setCam, () => onError('Camera unavailable.'))}><Camera size={18} />Use camera</button>
         <button className={item} onClick={nearby}><MapPin size={18} />Find nearby care</button>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { MotionConfig, motion } from 'framer-motion';
 import type { Session } from '@supabase/supabase-js';
 import { Bell, FolderLock, Home, MessageCircle, UserRound } from 'lucide-react';
 import { supabase } from './supabase';
@@ -19,10 +20,8 @@ export default function App() {
   const [open, setOpen] = useState<{ id: string | null; key: number }>({ id: null, key: 0 });
   const [tab, setTab] = useState<Tab>('home');
   const [listError, setListError] = useState(false);
-  const [dark, setDark] = useState(() => { const s = localStorage.getItem('theme'); return s ? s === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; });
   const uid = session?.user.id;
 
-  useEffect(() => { document.documentElement.classList.toggle('dark', dark); }, [dark]);
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, s) => { setSession(s); if (event === 'PASSWORD_RECOVERY') setRecovery(true); });
     return () => data.subscription.unsubscribe();
@@ -33,10 +32,10 @@ export default function App() {
   }, []);
   useEffect(() => { setList([]); setOpen({ id: null, key: Date.now() }); setTab('home'); if (uid) load(); }, [uid, load]);
   const openChat = (id: string | null) => { setOpen({ id, key: Date.now() }); setTab('chat'); };
-  const toggleDark = () => { localStorage.setItem('theme', dark ? 'light' : 'dark'); setDark(!dark); };
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-2xl flex-col font-sans">
+    <MotionConfig reducedMotion="user">
+    <div className={`mx-auto flex h-dvh w-full flex-col font-sans ${tab === 'chat' ? 'max-w-2xl lg:max-w-5xl' : 'max-w-2xl'}`}>
       {session === undefined ? <p className="m-auto">Loading…</p>
         : !session || recovery ? <Auth recovery={recovery} done={() => setRecovery(false)} />
         : <>
@@ -45,12 +44,15 @@ export default function App() {
           <Chat key={open.key} id={open.id} hidden={tab !== 'chat'} list={list} listError={listError} reload={load} openChat={openChat} show={() => setTab('chat')} />
           {tab === 'reminders' && <Reminders uid={uid!} />}
           {tab === 'vault' && <Vault uid={uid!} />}
-          {tab === 'profile' && <Settings uid={uid!} dark={dark} toggleDark={toggleDark} onDeleted={() => { setOpen({ id: null, key: Date.now() }); load(); }} />}
-          <nav aria-label="Main" className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-sm justify-between rounded-full bg-ink p-2 shadow-xl dark:ring-1 dark:ring-white/10">
+          {tab === 'profile' && <Settings uid={uid!} email={session.user.email ?? ''} onDeleted={() => { setOpen({ id: null, key: Date.now() }); load(); }} />}
+          <nav aria-label="Main" className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-sm justify-between rounded-full bg-ink p-2 shadow-xl">
             {TABS.map(([id, label, Icon]) => <button key={id} aria-label={label} title={label} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}
-              className={`grid h-12 w-12 place-items-center rounded-full transition ${tab === id ? 'bg-white text-ink' : 'text-white'}`}><Icon size={21} /></button>)}
+              className={`relative grid h-12 w-12 place-items-center rounded-full transition active:scale-90 ${tab === id ? 'text-ink' : 'text-white'}`}>
+              {tab === id && <motion.span layoutId="nav-pill" transition={{ type: 'spring', stiffness: 450, damping: 34 }} className="absolute inset-0 rounded-full bg-white" />}
+              <Icon size={21} className="relative" /></button>)}
           </nav>
         </>}
     </div>
+    </MotionConfig>
   );
 }

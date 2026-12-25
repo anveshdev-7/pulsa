@@ -34,7 +34,7 @@ export default function Dashboard({ uid, go, ask }: { uid: string; go: (t: Tab) 
     setBusy(true); setNote('');
     const { error } = await supabase.from('health_entries').insert({ user_id: uid, kind, value: n });
     setBusy(false);
-    if (error) return setNote("Couldn't save. Try again.");
+    if (error) return setNote(`Couldn't save: ${error.message}`);
     setValue(''); load();
   };
   const undo = async () => {
@@ -53,7 +53,7 @@ export default function Dashboard({ uid, go, ask }: { uid: string; go: (t: Tab) 
         <span className="icon-btn"><Logo size={26} /></span>
       </header>
 
-      <button onClick={ask} className="flex w-full items-center gap-3 rounded-3xl bg-ink p-5 text-left text-white dark:ring-1 dark:ring-white/10">
+      <button onClick={ask} className="flex w-full items-center gap-3 rounded-3xl bg-ink p-5 text-left text-white">
         <span className="mr-auto"><span className="block text-lg font-semibold">Ask Pulsa</span><span className="text-sm text-white/70">Understand health and wellness with AI.</span></span>
         <span className="grid h-11 w-11 place-items-center rounded-full bg-white text-ink"><ArrowRight size={20} /></span>
       </button>
@@ -68,7 +68,7 @@ export default function Dashboard({ uid, go, ask }: { uid: string; go: (t: Tab) 
         {(Object.keys(METRICS) as Kind[]).map((k) => {
           const Icon = ICONS[k], v = summarise(k, rows, days[6]);
           return <button key={k} aria-pressed={k === kind} onClick={() => { setKind(k); setValue(''); setNote(''); }}
-            className={`card text-left ${k === kind ? '!bg-ink text-white dark:!bg-white dark:text-ink' : ''}`}>
+            className={`card text-left ${k === kind ? '!bg-ink text-white' : ''}`}>
             <Icon size={20} /><span className="mt-3 block text-2xl font-semibold">{v ?? '–'}</span>
             <span className="text-sm opacity-60">{METRICS[k].label} ({METRICS[k].unit})</span>
           </button>;
@@ -80,12 +80,12 @@ export default function Dashboard({ uid, go, ask }: { uid: string; go: (t: Tab) 
         <div className="flex h-28 items-end gap-2" role="img" aria-label={trend.map((v, i) => `${days[i].toLocaleDateString([], { weekday: 'long' })}: ${v ?? 'no entry'}`).join(', ')}>
           {trend.map((v, i) => <div key={i} className="flex h-full flex-1 flex-col items-center gap-1 text-[10px] text-slate-500">
             <span className="h-4">{v ?? ''}</span>
-            <div className="flex w-full flex-1 items-end justify-center"><div className="w-full max-w-8 rounded-t-lg bg-ink dark:bg-white" style={{ height: v ? `${Math.max(6, (v / top) * 100)}%` : 4, opacity: v ? 1 : 0.15 }} /></div>
+            <div className="flex w-full flex-1 items-end justify-center"><div className="bar w-full max-w-8 rounded-t-lg bg-ink" style={{ height: v ? `${Math.max(6, (v / top) * 100)}%` : 4, opacity: v ? 1 : 0.15 }} /></div>
             <span>{days[i].toLocaleDateString([], { weekday: 'narrow' })}</span>
           </div>)}
         </div>
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); add(Number(value)); }}>
-          <input className="field !bg-mist dark:!bg-black/20" type="number" inputMode="decimal" step="any" aria-label={`${metric.label} in ${metric.unit}`} placeholder={`${metric.label} (${metric.unit})`} value={value} onChange={(e) => setValue(e.target.value)} />
+          <input className="field !bg-mist" type="number" inputMode="decimal" step="any" aria-label={`${metric.label} in ${metric.unit}`} placeholder={`${metric.label} (${metric.unit})`} value={value} onChange={(e) => setValue(e.target.value)} />
           <button className="btn" disabled={busy || !value}>Log</button>
         </form>
         <div className="flex gap-4 text-sm">
