@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f6f7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Install Pulsa</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #f5f6f7;
+      color: #17191c;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    main {
+      width: min(100%, 360px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 34px;
+    }
+    .logo {
+      display: block;
+      width: 124px;
+      height: 124px;
+      object-fit: contain;
+    }
+    button {
+      width: 100%;
+      min-height: 54px;
+      border: 0;
+      border-radius: 14px;
+      background: #202327;
+      color: #fff;
+      font: 600 16px/1 inherit;
+      cursor: pointer;
+      transition: background .18s ease, transform .18s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:hover { background: #34383e; }
+    button:active { transform: scale(.985); }
+    button:focus-visible { outline: 3px solid #8b98a8; outline-offset: 4px; }
+    button:disabled { opacity: .65; cursor: default; }
+    #hint {
+      display: none;
+      margin: -18px 0 0;
+      color: #626970;
+      font-size: 13px;
+      line-height: 1.55;
+      text-align: center;
+    }
+    #hint.visible { display: block; }
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="logo" src="/logo.svg" alt="Pulsa">
+    <button id="install" type="button">Install Pulsa</button>
+    <p id="hint" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    const installButton = document.getElementById('install');
+    const hint = document.getElementById('hint');
+    let installPrompt = null;
+
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+
+    function showHint(message) {
+      hint.textContent = message;
+      hint.classList.add('visible');
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+
+    if (isStandalone) {
+      installButton.textContent = 'Pulsa is installed';
+      installButton.disabled = true;
+    } else if (isIOS) {
+      showHint('To install, tap Share in Safari, then choose “Add to Home Screen”.');
+    }
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      installPrompt = event;
+      installButton.disabled = false;
+      hint.classList.remove('visible');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      installPrompt = null;
+      installButton.textContent = 'Pulsa is installed';
+      installButton.disabled = true;
+      showHint('Pulsa has been added to your home screen.');
+    });
+
+    installButton.addEventListener('click', async () => {
+      if (isStandalone) return;
+
+      if (installPrompt) {
+        installButton.disabled = true;
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+        installButton.disabled = false;
+        return;
+      }
+
+      if (isIOS) {
+        showHint('In Safari, tap Share, then “Add to Home Screen”.');
+        return;
+      }
+
+      showHint('If the install prompt is unavailable, open your browser menu and choose “Install app” or “Add to Home Screen”.');
+    });
+  </script>
+</body>
+</html>
