@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Phone, Send } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { History, Phone, Plus, Send } from 'lucide-react';
+import Logo from './Logo';
 import LogoAssist from './LogoAssist';
 import { post, speak } from '../api';
 import { supabase } from '../supabase';
@@ -8,7 +10,9 @@ import { detectEmergency, emergencyText } from '../safety/emergency';
 type Msg = { role: string; content: string; emergency?: boolean };
 const Call = () => <a href="tel:112" className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 font-semibold text-white"><Phone size={18} />Call 112</a>;
 
-export default function Chat({ id, onSaved }: { id: string | null; onSaved: () => void }) {
+type Props = { id: string | null; hidden: boolean; list: { id: string; title: string }[]; listError: boolean; reload: () => void; openChat: (id: string | null) => void; show: () => void };
+export default function Chat({ id, hidden, list, listError, reload: onSaved, openChat, show }: Props) {
+  const [history, setHistory] = useState(false);
   const chatId = useRef(id);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
@@ -71,25 +75,37 @@ export default function Chat({ id, onSaved }: { id: string | null; onSaved: () =
   latest.current = send;
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col">
+    <main className={`min-h-0 flex-1 flex-col ${hidden ? 'hidden' : 'flex'}`}>
+      <header className="flex items-center gap-2 px-4 pt-4">
+        <button className="icon-btn" aria-label="Chat history" aria-expanded={history} onClick={() => setHistory(!history)}><History size={19} /></button>
+        <h1 className="mx-auto flex items-center gap-2 font-semibold"><Logo size={22} />Pulsa</h1>
+        <button className="icon-btn" aria-label="New chat" onClick={() => openChat(null)}><Plus size={19} /></button>
+      </header>
+      {history && <div className="card mx-4 mt-2 max-h-56 space-y-1 overflow-y-auto">
+        {listError && <button onClick={onSaved}>Couldn't load history. Retry</button>}
+        {!listError && !list.length && <p className="text-sm text-slate-500">No chats yet.</p>}
+        {list.map((c) => <button key={c.id} className="block w-full truncate py-1 text-left text-sm" onClick={() => openChat(c.id)}>{c.title}</button>)}
+      </div>}
       <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
         {loading && <p>Loading chat…</p>}
-        {!loading && !msgs.length && <h2 className="mt-16 text-center text-2xl font-semibold">Health, made clearer.</h2>}
+        {!loading && !msgs.length && <div className="mt-12 flex flex-col items-center gap-3 text-center"><Logo size={64} /><h2 className="title">Your health questions, answered.</h2><p className="text-slate-500">Health, made clearer.</p></div>}
         {msgs.map((m, i) => m.emergency
-          ? <div key={i} role="alert" className="max-w-xl space-y-3 rounded-2xl border-2 border-red-600 p-4"><p>{m.content}</p><Call /></div>
-          : <p key={i} className={`w-fit max-w-xl whitespace-pre-wrap rounded-2xl px-4 py-3 ${m.role === 'user' ? 'ml-auto bg-teal-700 text-white' : 'bg-sky-50 dark:bg-slate-800'}`}>{m.content}</p>)}
+          ? <div key={i} role="alert" className="max-w-xl space-y-3 rounded-3xl border-2 border-red-600 bg-white p-4 dark:bg-ink"><p>{m.content}</p><Call /></div>
+          : <p key={i} className={`w-fit max-w-[85%] whitespace-pre-wrap rounded-3xl px-4 py-3 ${m.role === 'user' ? 'ml-auto bg-ink text-white dark:bg-white dark:text-ink' : 'bg-white shadow-sm dark:bg-ink'}`}>{m.content}</p>)}
         {busy && <p className="text-slate-500">Pulsa is replying…</p>}
         {error && <p role="alert" className="text-red-600">{error}</p>}
       </div>
-      <form className="space-y-2 p-4" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <label className="flex gap-2 text-sm"><input type="checkbox" checked={detailed} onChange={(e) => setDetailed(e.target.checked)} />Use detailed mode</label>
-        <div className="flex gap-2">
+      <form className="space-y-2 px-4 pb-24" onSubmit={(e) => { e.preventDefault(); send(); }}>
+        {alert && <div className="motion-safe:animate-pulse"><Call /></div>}
+        <label className="flex gap-2 text-sm"><input type="checkbox" className="accent-ink" checked={detailed} onChange={(e) => setDetailed(e.target.checked)} />Detailed answers</label>
+        {/* Room on the right for the floating assist button. */}
+        <div className="flex gap-2 pr-16">
           <input className="field" aria-label="Message" placeholder="Ask a health question" maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} />
           <button className="btn" disabled={busy || loading} aria-label="Send"><Send size={18} /></button>
         </div>
-        {alert && <div className="motion-safe:animate-pulse"><Call /></div>}
+        <p className="pr-16 text-center text-[11px] text-slate-500">General information only. Not a diagnosis or a substitute for medical care.</p>
       </form>
-      <LogoAssist alert={alert} onText={(t) => latest.current(t, true)} onFrame={frame} onError={setError} />
+      {createPortal(<LogoAssist alert={alert} onText={(t) => { show(); return latest.current(t, true); }} onFrame={(i) => { show(); return frame(i); }} onError={(m) => { show(); setError(m); }} />, document.body)}
     </main>
   );
 }

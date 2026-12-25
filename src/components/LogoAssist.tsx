@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Camera, HeartPulse, MapPin, Mic, Phone } from 'lucide-react';
+import { Camera, MapPin, Mic, Phone } from 'lucide-react';
+import Logo from './Logo';
 import { post } from '../api';
 
 type Props = { alert: boolean; onText: (t: string) => Promise<{ reply: string; emergency: boolean } | null>; onFrame: (image: string) => Promise<void>; onError: (m: string) => void };
@@ -95,7 +96,7 @@ export default function LogoAssist({ alert, onText, onFrame, onError }: Props) {
   const item = 'flex items-center gap-2 p-2';
 
   return (
-    <div className="fixed bottom-44 right-4 z-20 flex flex-col items-end gap-2">
+    <div className="fixed bottom-28 right-4 z-20 flex flex-col items-end gap-2">
       {cam && <div className="rounded-2xl bg-white p-2 shadow-xl dark:bg-slate-900">
         <video className="w-64 rounded-xl" autoPlay playsInline muted ref={(v) => { video.current = v; if (v && v.srcObject !== cam) v.srcObject = cam; }} />
         <button className={item} onClick={capture}>Capture</button><button className={item} onClick={closeCam}>Cancel</button></div>}
@@ -108,8 +109,8 @@ export default function LogoAssist({ alert, onText, onFrame, onError }: Props) {
       </motion.div>}
       {status && <button role="status" onClick={talk} className="rounded-full bg-slate-800 px-4 py-2 text-sm text-white">{status} Tap to end</button>}
       <button aria-label="Voice and emergency actions" onClick={() => setOpen(!open)}
-        className={`rounded-full p-4 text-white shadow-lg ${alert ? 'bg-red-600 motion-safe:animate-pulse' : 'bg-teal-700'}`}>
-        {status ? <Mic /> : <HeartPulse />}</button>
+        className={`grid h-14 w-14 place-items-center rounded-full text-white shadow-lg ${alert ? 'bg-red-600 motion-safe:animate-pulse' : 'bg-ink ring-1 ring-white/20'}`}>
+        {status ? <Mic /> : <Logo size={30} />}</button>
     </div>
   );
 }

@@ -5,5 +5,7 @@
 4. Deploy on Render as a Web Service. Build: `npm install && npm run build`. Start: `npm start`. Add every `.env` variable, then add the Render URL to Supabase Authentication > URL Configuration.
 5. VAPID keys: `npx web-push generate-vapid-keys`, then set both keys and `VAPID_SUBJECT=mailto:you@example.com`.
 
-## Not built yet
-Timed reminders (they need a scheduler and a reminders table).
+## Dashboard, reminders and vault
+1. Run `supabase/migrations/002_health_features.sql` in the SQL editor.
+2. Add `CRON_SECRET` (any long random string) on Render.
+3. After deploying, fill in the placeholders in `003_reminder_cron.sql` and run it in the SQL editor.
