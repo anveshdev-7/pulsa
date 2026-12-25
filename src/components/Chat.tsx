@@ -139,7 +139,7 @@ export default function Chat({ id, hidden, list, listError, reload: onSaved, ope
           <p className="pr-16 text-center text-[11px] text-slate-500 lg:pr-0">General information only. Not a diagnosis or a substitute for medical care.</p>
         </form>
       </div>
-      {createPortal(<LogoAssist alert={alert} onText={(t) => { show(); return latest.current(t, true); }} onFrame={(i) => { show(); return frame(i); }} onError={(m) => { show(); setError(m); }} />, document.body)}
+      {createPortal(<LogoAssist compact={!hidden} alert={alert} onText={(t) => { show(); return latest.current(t, true); }} onFrame={(i) => { show(); return frame(i); }} onError={(m) => { show(); setError(m); }} />, document.body)}
     </main>
   );
 }
