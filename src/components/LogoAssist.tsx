@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Camera, HeartPulse, MapPin, Mic, Phone } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Camera, ExternalLink, MapPin, Mic, MicOff, Phone, X } from 'lucide-react';
+import Logo from './Logo';
 import { post } from '../api';
 
-type Props = { alert: boolean; onText: (t: string) => Promise<{ reply: string; emergency: boolean } | null>; onFrame: (image: string) => Promise<void>; onError: (m: string) => void };
-export default function LogoAssist({ alert, onText, onFrame, onError }: Props) {
+type Props = { compact: boolean; alert: boolean; onText: (t: string) => Promise<{ reply: string; emergency: boolean } | null>; onFrame: (image: string) => Promise<void>; onError: (m: string) => void };
+export default function LogoAssist({ compact, alert, onText, onFrame, onError }: Props) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -92,24 +93,38 @@ export default function LogoAssist({ alert, onText, onFrame, onError }: Props) {
   const nearby = () => navigator.geolocation.getCurrentPosition(
     ({ coords }) => setMap(`https://www.google.com/maps/search/hospital+clinic/@${coords.latitude},${coords.longitude},14z`),
     () => onError('Location unavailable. Check browser permissions.'));
-  const item = 'flex items-center gap-2 p-2';
+  const item = 'flex w-full items-center gap-3 rounded-2xl p-2 text-left font-medium hover:bg-mist disabled:opacity-50';
+  const bubble = 'grid h-10 w-10 shrink-0 place-items-center rounded-full bg-mist';
+  const pick = (run: () => void) => () => { setOpen(false); run(); };
 
   return (
-    <div className="fixed bottom-44 right-4 z-20 flex flex-col items-end gap-2">
-      {cam && <div className="rounded-2xl bg-white p-2 shadow-xl dark:bg-slate-900">
-        <video className="w-64 rounded-xl" autoPlay playsInline muted ref={(v) => { video.current = v; if (v && v.srcObject !== cam) v.srcObject = cam; }} />
-        <button className={item} onClick={capture}>Capture</button><button className={item} onClick={closeCam}>Cancel</button></div>}
-      {open && <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border bg-white p-2 shadow-lg dark:border-slate-700 dark:bg-slate-900">
-        <button className={item} onClick={talk} disabled={busy}><Mic size={18} />{status ? 'End voice chat' : 'Voice chat'}</button>
-        <button className={item} disabled={busy} onClick={() => navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(setCam, () => onError('Camera unavailable.'))}><Camera size={18} />Use camera</button>
-        <button className={item} onClick={nearby}><MapPin size={18} />Find nearby care</button>
-        {map && <a className={item} href={map} target="_blank" rel="noreferrer">Open map</a>}
-        <a className={item} href="tel:112"><Phone size={18} />Call 112</a>
-      </motion.div>}
-      {status && <button role="status" onClick={talk} className="rounded-full bg-slate-800 px-4 py-2 text-sm text-white">{status} Tap to end</button>}
-      <button aria-label="Voice and emergency actions" onClick={() => setOpen(!open)}
-        className={`rounded-full p-4 text-white shadow-lg ${alert ? 'bg-red-600 motion-safe:animate-pulse' : 'bg-teal-700'}`}>
-        {status ? <Mic /> : <HeartPulse />}</button>
-    </div>
+    <>
+      {open && <button aria-label="Close assist menu" className="fixed inset-0 z-20 cursor-default bg-black/20" onClick={() => setOpen(false)} />}
+      <div className="fixed bottom-28 right-4 z-20 flex flex-col items-end gap-3" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+        {cam && <div className="rounded-3xl bg-white p-2 shadow-2xl">
+          <video className="w-64 rounded-2xl" autoPlay playsInline muted ref={(v) => { video.current = v; if (v && v.srcObject !== cam) v.srcObject = cam; }} />
+          <div className="mt-2 flex gap-2"><button className="btn flex-1" onClick={capture}>Capture</button><button className="btn !bg-mist !text-ink" onClick={closeCam}>Cancel</button></div></div>}
+        <AnimatePresence>
+          {open && <motion.div initial={{ opacity: 0, y: 12, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.9 }} transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+            style={{ transformOrigin: 'bottom right' }} className="w-64 rounded-3xl bg-white p-2 shadow-2xl">
+            <button className={item} disabled={busy} onClick={pick(talk)}><span className={bubble}>{status ? <MicOff size={18} /> : <Mic size={18} />}</span>{status ? 'End voice chat' : 'Voice chat'}</button>
+            <button className={item} disabled={busy} onClick={pick(() => navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(setCam, () => onError('Camera unavailable.')))}><span className={bubble}><Camera size={18} /></span>Use camera</button>
+            <button className={item} onClick={nearby}><span className={bubble}><MapPin size={18} /></span>Find nearby care</button>
+            {map && <a className={item} href={map} target="_blank" rel="noreferrer"><span className={bubble}><ExternalLink size={18} /></span>Open map</a>}
+            <a className="mt-1 flex items-center justify-center gap-2 rounded-2xl bg-red-600 p-3 font-semibold text-white" href="tel:112"><Phone size={18} />Call 112</a>
+          </motion.div>}
+        </AnimatePresence>
+        {status && <button onClick={talk} className="flex items-center gap-3 rounded-full bg-white py-2 pl-4 pr-2 text-sm font-medium shadow-xl">
+          <span aria-hidden="true" className="flex h-4 items-center gap-0.5">{[0, 1, 2, 3].map((i) => <motion.span key={i} className="w-1 rounded-full bg-ink" animate={{ height: [4, 16, 4] }} transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.12 }} />)}</span>
+          <span role="status">{status}</span><span className="rounded-full bg-ink px-3 py-1 text-white">End</span></button>}
+        <motion.button aria-label="Voice and emergency actions" aria-expanded={open} onClick={() => setOpen(!open)} whileTap={{ scale: 0.92 }} layout
+          className={`relative flex h-14 items-center gap-2 rounded-full pl-2 text-white shadow-xl ring-4 ring-white ${open || compact ? 'w-14' : 'pr-5'} ${alert ? 'bg-red-600' : 'bg-ink'}`}>
+          {(alert || status) && <span aria-hidden="true" className={`absolute inset-0 -z-10 rounded-full motion-safe:animate-ping ${alert ? 'bg-red-600/60' : 'bg-ink/30'}`} />}
+          <motion.span layout className={`grid h-10 w-10 place-items-center rounded-full bg-white ${alert ? 'text-red-600' : 'text-ink'}`}>
+            {open ? <X size={20} /> : alert ? <Phone size={20} /> : status ? <Mic size={20} /> : <Logo size={26} />}</motion.span>
+          {!open && !compact && <motion.span layout className="font-semibold">{alert ? 'Help' : 'Assist'}</motion.span>}
+        </motion.button>
+      </div>
+    </>
   );
 }
